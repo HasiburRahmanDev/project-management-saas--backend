@@ -35,7 +35,10 @@ const registerUser = async (payload: IRegisterUserPayload) => {
   });
 
   if (isUserExists) {
-    throw new AppError(httpStatus.CONFLICT, "User with this email already exists");
+    throw new AppError(
+      httpStatus.CONFLICT,
+      "User with this email already exists",
+    );
   }
 
   const hashedPassword = await bcrypt.hash(
@@ -180,7 +183,10 @@ const refreshToken = async (token: string) => {
   });
 
   if (!user || user.isDeleted || user.status !== UserStatus.ACTIVE) {
-    throw new AppError(httpStatus.UNAUTHORIZED, "User is inactive or not found");
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "User is inactive or not found",
+    );
   }
 
   const jwtPayload = {
@@ -218,10 +224,16 @@ const googleLogin = async (payload: IGooglePayload) => {
     googleIdTokenPayload = ticket.getPayload();
   } catch (error) {
     console.log("Google ID Token verification failed", error);
-    throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired google id token");
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Invalid or expired google id token",
+    );
   }
   if (!googleIdTokenPayload) {
-    throw new AppError(httpStatus.UNAUTHORIZED, "Invalid or expired google id token");
+    throw new AppError(
+      httpStatus.UNAUTHORIZED,
+      "Invalid or expired google id token",
+    );
   }
   if (!googleIdTokenPayload.email) {
     throw new AppError(httpStatus.BAD_REQUEST, "Email not found");
