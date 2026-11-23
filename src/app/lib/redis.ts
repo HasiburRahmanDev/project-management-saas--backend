@@ -7,13 +7,36 @@ export const redisClient = createClient({
   socket: {
     host: config.redis_host,
     port: Number(config.redis_port),
-    // give up after a few attempts instead of retrying (and logging) forever
-    reconnectStrategy: (retries) =>
-      retries > 5 ? false : Math.min(retries * 500, 3000),
+    // keep retrying with capped backoff; returning false would close the
+    // client permanently and every later command would fail with
+    // "The client is closed" until the server restarts
+    reconnectStrategy: (retries) => Math.min(retries * 500, 5000),
   },
 });
 
-// without a listener, a redis "error" event crashes the whole process
+// without a listener, a redis "error" event crashes the whole process.
+// log only the first error of an outage so retries don't flood the console
+let redisErrorLogged = false;
 redisClient.on("error", (error) => {
-  console.log("Redis error:", error.message);
+  if (!redisErrorLogged) {
+    console.log("Redis error:", error.message);
+    redisErrorLogged = true;
+  }
 });
+redisClient.on("ready", () => {
+  redisErrorLogged = false;
+});
+
+let connecting: Promise<unknown> | null = null;
+
+// returns a connected client, (re)connecting if startup failed or the
+// client was closed; concurrent callers share one connect attempt
+export const getRedisClient = async () => {
+  if (!redisClient.isOpen) {
+    connecting ??= redisClient.connect().finally(() => {
+      connecting = null;
+    });
+    await connecting;
+  }
+  return redisClient;
+};

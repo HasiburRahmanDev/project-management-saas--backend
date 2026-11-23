@@ -1,7 +1,7 @@
 import app from "./app";
 import config from "./app/config";
 import { prisma } from "./app/lib/prisma";
-import { redisClient } from "./app/lib/redis";
+import { getRedisClient } from "./app/lib/redis";
 import { seedOwner, seedTesterAdmin } from "./app/utils/seeds";
 
 const PORT = config.port;
@@ -11,7 +11,7 @@ const main = async () => {
     await prisma.$connect();
     console.log("Connected to the database successfully.");
     try {
-      await redisClient.connect();
+      await getRedisClient();
       console.log("redis connected successfully");
     } catch (error) {
       // redis is only needed for bkash tokens and password-reset OTPs

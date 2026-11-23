@@ -1,8 +1,9 @@
 import config from "../config";
-import { redisClient } from "./redis";
+import { getRedisClient } from "./redis";
 
 export const getBkashIdToken = async () => {
   try {
+    const redisClient = await getRedisClient();
     const IdTokenKey = "bkash:idToken";
     const RefreshTokenKey = "bkash:refreshToken";
     let bkashIdToken = await redisClient.get(IdTokenKey);

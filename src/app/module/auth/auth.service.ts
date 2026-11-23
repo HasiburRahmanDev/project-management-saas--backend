@@ -23,7 +23,7 @@ import { googleClient } from "../../lib/googleAuth";
 // biome-ignore lint/style/useImportType: <explanation>
 import { TokenPayload } from "google-auth-library";
 import crypto from "crypto";
-import { redisClient } from "../../lib/redis";
+import { getRedisClient } from "../../lib/redis";
 import { transporter } from "../../lib/nodemailer";
 
 const registerUser = async (payload: IRegisterUserPayload) => {
@@ -345,7 +345,7 @@ const forgotPassword = async (payload: IForgotPassword) => {
   const otp = crypto.randomInt(100000, 1000000).toString();
   const key = `forgot-password-otp: ${isUserExists.email}`;
   const expiration = 5 * 60;
-  await redisClient.set(key, otp, {
+  await (await getRedisClient()).set(key, otp, {
     expiration: {
       type: "EX",
       value: 5 * 60,
@@ -383,6 +383,7 @@ const resetPassword = async (payload: IResetPassword) => {
   }
 
   const key = `forgot-password-otp: ${isUserExists.email}`;
+  const redisClient = await getRedisClient();
   const redisOtp = await redisClient.get(key);
   if (!redisOtp) {
     throw new AppError(httpStatus.BAD_REQUEST, "OTP not found");
